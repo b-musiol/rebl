@@ -73,6 +73,13 @@ class Machine
      * Checks if the `fc` is okay according to all conditions.
      */
     bool fc_ok(std::vector<std::string> &fc);
+    /**
+     * Limits the `components` and `max_combination_size_by_probability`
+     * according to `min_probability`, so that `next()` does not have to run
+     * through the entire combinatorics. See the definition in `FC.cpp`.
+     */
+    void limit_combinatorics_by_probability(
+        std::vector<std::string> &components);
 
   private:
     enum class ActionState : std::uint8_t
@@ -109,6 +116,13 @@ class Machine
     unsigned int max_combination_size;
     double min_probability;
     double max_probability;
+    /**
+     * The highest order of a failure combination that can still reach
+     * `min_probability`, which is the equivalent of `max_combination_size` for
+     * the case that `use_probability` is set. Is determined by
+     * `limit_combinatorics_by_probability()`.
+     */
+    unsigned int max_combination_size_by_probability;
 };
 
 } // namespace FailureCombination

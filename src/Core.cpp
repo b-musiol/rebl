@@ -273,7 +273,7 @@ Kochs::Object RBD::Core::run_mcs_and_save()
     for (auto fc = fc_machine.next(false); !fc.empty();
          fc      = fc_machine.next(!system_is_functional))
     {
-        // fc_ctr++;
+        fc_ctr++;
         // std::cout << "FC#" << fc_ctr << ": ";
         // for (auto &fc_entry : fc)
         // {
