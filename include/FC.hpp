@@ -10,10 +10,12 @@
 #ifndef _REBL_FC_HPP
 #define _REBL_FC_HPP
 
+#include "CombinationGenerator.hpp"
 #include "ComponentData.hpp"
 #include "MCSSettings.hpp"
 #include "graphs/DirectedGraph.hpp"
 
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -42,9 +44,16 @@ class Machine
     /**
      * Gets the next failure combination. The most canonical way to use this is
      * probably.
-     * `for(auto fc = fc_machine.next(); !fc.empty(); fc = fc_machine.next()){}`
+     * `for(auto fc = fc_machine.next_alt(); !fc.empty(); fc =
+     * fc_machine.next_alt()){}`
      */
-    std::vector<std::string> next();
+    std::vector<std::string> next_alt();
+    /**
+     * Gets the next failure combination. Actually emits minimal cuts only by
+     * also passing if the last failure combination has failed the system via
+     * `prev_was_sys_fail`.
+     */
+    std::vector<std::string> next(bool prev_was_sys_fail = false);
     /**
      * Resets the internal state machine keeping the settings.
      */
@@ -60,7 +69,13 @@ class Machine
     MCSSettings get_current_settings();
 
   private:
-    enum class ActionState : size_t
+    /**
+     * Checks if the `fc` is okay according to all conditions.
+     */
+    bool fc_ok(std::vector<std::string> &fc);
+
+  private:
+    enum class ActionState : std::uint8_t
     {
         BEGIN   = 1,
         CORE_1  = 2,
@@ -81,6 +96,8 @@ class Machine
     std::vector<std::map<std::string, std::vector<int>>::iterator>
         failure_combination;
     bool begin;
+    std::vector<std::vector<std::string>> known_cuts;
+    REBL::CombinationGenerator<std::string> cg;
 
   private:
     std::map<std::string, std::vector<int>> &component_instance_map;

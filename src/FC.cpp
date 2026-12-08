@@ -8,7 +8,12 @@
  */
 
 #include "../include/FC.hpp"
+#include "../include/CombinationGenerator.hpp"
 #include "Kochs.hpp"
+#include <algorithm>
+#include <ranges>
+#include <unordered_set>
+#include <vector>
 
 using namespace REBL::FailureCombination;
 
@@ -17,12 +22,86 @@ Machine::Machine(
     MCSSettings mcs_settings,
     KnoKan::DirectedGraph<int, ComponentData, EmptyP> &rbd)
     : component_instance_map(component_instance_map),
-      node_properties(rbd.node_properties), begin(true)
+      node_properties(rbd.node_properties), begin(true), cg({})
 { reset(mcs_settings); }
 
-Machine::~Machine() {}
+Machine::~Machine() = default;
 
-std::vector<std::string> Machine::next()
+std::vector<std::string> Machine::next(bool prev_was_sys_fail)
+{
+    if (prev_was_sys_fail) { known_cuts.push_back(cg.last()); }
+    std::vector<std::string> fc = cg.next();
+
+    if (use_probability ||
+        (!use_probability && fc.size() <= max_combination_size))
+        while (!fc_ok(fc) && !fc.empty()) fc = cg.next();
+    else return {}; // early end for combination size checks
+
+    if (!use_probability && fc.size() > max_combination_size) return {};
+
+    return fc;
+}
+
+static bool contains_subset(
+    const std::vector<std::vector<std::string>> &candidates,
+    const std::vector<std::string> &target)
+{
+    const std::unordered_set<std::string> target_set(target.begin(),
+                                                     target.end());
+
+    return std::ranges::any_of(candidates, [&](const auto &candidate) {
+        return std::all_of(
+            candidate.begin(),
+            candidate.end(),
+            [&](const auto &element) { return target_set.contains(element); });
+    });
+}
+
+bool Machine::fc_ok(std::vector<std::string> &fc)
+{
+    /**
+     * Conditions to check:
+     * - min probability underflown
+     * - known min cut is embedded
+     * - Any component is ideal
+     * Conditions NOT to check
+     * - max combination size reached
+     */
+
+    // any component is ideal
+    for (auto &comp : fc)
+    {
+        if (node_properties.at(component_instance_map.at(comp).front())
+                .get_rel_data()
+                .is_ideal())
+            return false;
+    }
+
+    // min probability underflown
+    if (use_probability)
+    {
+        Kochs::Object fc_reldata;
+        bool first = true;
+        for (auto &comp : fc)
+        {
+            auto reldata =
+                node_properties.at(component_instance_map.at(comp).front())
+                    .get_rel_data();
+            if (first)
+            {
+                first      = false;
+                fc_reldata = reldata;
+            }
+            else fc_reldata = fc_reldata & reldata;
+        }
+        if (fc_reldata.P() < min_probability) return false;
+    }
+
+    // known min cut is embedded
+    return !contains_subset(known_cuts, fc);
+}
+
+std::vector<std::string> Machine::next_alt()
 {
     // set new_fc
     bool new_fc = true;
@@ -175,6 +254,7 @@ std::vector<std::string> Machine::copy_failure_combination()
 {
     std::vector<std::string> copied_fc;
 
+    copied_fc.reserve(failure_combination.size());
     for (auto &fc_it : failure_combination)
     {
         copied_fc.push_back(fc_it->first);
@@ -269,9 +349,14 @@ void Machine::reset(MCSSettings mcs_settings)
 
 void Machine::reset()
 {
+    std::vector<std::string> components;
+    std::ranges::copy(component_instance_map | std::views::keys,
+                      std::back_inserter(components));
+    cg = REBL::CombinationGenerator<std::string>(components);
     failure_combination =
         std::vector<std::map<std::string, std::vector<int>>::iterator>();
     begin = true;
+    known_cuts.clear();
 }
 
 REBL::MCSSettings Machine::get_current_settings()

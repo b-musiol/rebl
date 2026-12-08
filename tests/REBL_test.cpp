@@ -10,12 +10,14 @@
 #ifndef _REBL_TEST_HPP
 #define _REBL_TEST_HPP
 
+#include "../include/CombinationGenerator.hpp"
 #include "../include/FC.hpp"
 #include "../include/RBD_DB.hpp"
 #include "../include/REBL.hpp"
 #include "../include/SCV.hpp"
 #include "SQLiteDB.hpp"
 #include <algorithm>
+#include <corecrt_terminate.h>
 #include <filesystem>
 #include <gtest/gtest.h>
 
@@ -55,6 +57,120 @@ static void copy_file(const std::string &fp_src, const std::string &fp_dst)
     if (!dst)
     {
         throw std::runtime_error("Error writing destination: " + fp_dst);
+    }
+}
+
+TEST(CombinationGenerator, call_once)
+{
+    REBL::CombinationGenerator<std::string> cg({"A", "B", "C", "D", "E"});
+    std::vector<std::vector<std::string>> combinations;
+    std::vector<std::string> curr_comb;
+    while (true)
+    {
+        curr_comb = cg.next();
+        if (!curr_comb.empty()) combinations.push_back(curr_comb);
+        else break;
+    }
+    std::vector<std::vector<std::string>> expected_combinations = {
+        {"A"},
+        {"B"},
+        {"C"},
+        {"D"},
+        {"E"},
+
+        {"A", "B"},
+        {"A", "C"},
+        {"A", "D"},
+        {"A", "E"},
+        {"B", "C"},
+        {"B", "D"},
+        {"B", "E"},
+        {"C", "D"},
+        {"C", "E"},
+        {"D", "E"},
+
+        {"A", "B", "C"},
+        {"A", "B", "D"},
+        {"A", "B", "E"},
+        {"A", "C", "D"},
+        {"A", "C", "E"},
+        {"A", "D", "E"},
+        {"B", "C", "D"},
+        {"B", "C", "E"},
+        {"B", "D", "E"},
+        {"C", "D", "E"},
+
+        {"A", "B", "C", "D"},
+        {"A", "B", "C", "E"},
+        {"A", "B", "D", "E"},
+        {"A", "C", "D", "E"},
+        {"B", "C", "D", "E"},
+
+        {"A", "B", "C", "D", "E"}};
+    EXPECT_EQ(combinations.size(), expected_combinations.size());
+    for (size_t i = 0; i < expected_combinations.size(); i++)
+    {
+        EXPECT_EQ(combinations.at(i), expected_combinations.at(i));
+    }
+}
+
+TEST(CombinationGenerator, call_twice)
+{
+    REBL::CombinationGenerator<std::string> cg({"A", "B", "C", "D", "E"});
+    std::vector<std::vector<std::string>> combinations;
+    std::vector<std::string> curr_comb;
+    while (true)
+    {
+        curr_comb = cg.next();
+        if (!curr_comb.empty()) combinations.push_back(curr_comb);
+        else break;
+    }
+    while (true)
+    {
+        curr_comb = cg.next();
+        if (!curr_comb.empty()) combinations.push_back(curr_comb);
+        else break;
+    }
+    std::vector<std::vector<std::string>> expected_combinations = {
+        {"A"},
+        {"B"},
+        {"C"},
+        {"D"},
+        {"E"},
+
+        {"A", "B"},
+        {"A", "C"},
+        {"A", "D"},
+        {"A", "E"},
+        {"B", "C"},
+        {"B", "D"},
+        {"B", "E"},
+        {"C", "D"},
+        {"C", "E"},
+        {"D", "E"},
+
+        {"A", "B", "C"},
+        {"A", "B", "D"},
+        {"A", "B", "E"},
+        {"A", "C", "D"},
+        {"A", "C", "E"},
+        {"A", "D", "E"},
+        {"B", "C", "D"},
+        {"B", "C", "E"},
+        {"B", "D", "E"},
+        {"C", "D", "E"},
+
+        {"A", "B", "C", "D"},
+        {"A", "B", "C", "E"},
+        {"A", "B", "D", "E"},
+        {"A", "C", "D", "E"},
+        {"B", "C", "D", "E"},
+
+        {"A", "B", "C", "D", "E"}};
+    EXPECT_EQ(combinations.size(), expected_combinations.size());
+    for (size_t i = 0; i < expected_combinations.size(); i++)
+    {
+        EXPECT_EQ(combinations.at(i), expected_combinations.at(i));
     }
 }
 
@@ -217,7 +333,7 @@ static void print_vector_of_strings(std::vector<std::string> vec)
     for (auto &str : vec) { std::cout << str << "\n"; }
 }
 
-TEST(REBL_FC_Machine, combination_size_min1_max3)
+TEST(REBL_FC_Machine_oldnext, combination_size_min1_max3)
 {
     std::map<std::string, std::vector<int>> component_instance_map;
     REBL::MCSSettings mcs_settings = {false, 1, 3, 0.0, 0.0};
@@ -280,8 +396,8 @@ TEST(REBL_FC_Machine, combination_size_min1_max3)
                                                                {"5"}};
 
     unsigned int ctr = 0;
-    for (auto fc = fc_machine.next(); !fc.empty();
-         fc      = fc_machine.next(), ++ctr)
+    for (auto fc = fc_machine.next_alt(); !fc.empty();
+         fc      = fc_machine.next_alt(), ++ctr)
     {
         std::cout << "----------------" << "\n";
         std::cout << "fc #" << ctr << "\n";
@@ -292,7 +408,7 @@ TEST(REBL_FC_Machine, combination_size_min1_max3)
     EXPECT_EQ(ctr, 25);
 }
 
-TEST(REBL_FC_Machine, combination_size_min1_max3_v2)
+TEST(REBL_FC_Machine_oldnext, combination_size_min1_max3_v2)
 {
     std::map<std::string, std::vector<int>> component_instance_map;
     REBL::MCSSettings mcs_settings = {false, 1, 3, 0.0, 0.0};
@@ -355,8 +471,8 @@ TEST(REBL_FC_Machine, combination_size_min1_max3_v2)
                                                                {"5"}};
 
     unsigned int ctr = 0;
-    for (auto fc = fc_machine.next(); !fc.empty();
-         fc      = fc_machine.next(), ++ctr)
+    for (auto fc = fc_machine.next_alt(); !fc.empty();
+         fc      = fc_machine.next_alt(), ++ctr)
     {
         std::cout << "----------------" << "\n";
         std::cout << "fc #" << ctr << "\n";
@@ -366,7 +482,7 @@ TEST(REBL_FC_Machine, combination_size_min1_max3_v2)
     }
     EXPECT_EQ(ctr, 25);
 }
-TEST(REBL_FC_Machine, combination_size_min1_max2_small)
+TEST(REBL_FC_Machine_oldnext, combination_size_min1_max2_small)
 {
     std::map<std::string, std::vector<int>> component_instance_map;
     REBL::MCSSettings mcs_settings = {false, 1, 2, 0.0, 0.0};
@@ -393,8 +509,8 @@ TEST(REBL_FC_Machine, combination_size_min1_max2_small)
                                                                {"2"}};
 
     unsigned int ctr = 0;
-    for (auto fc = fc_machine.next(); !fc.empty();
-         fc      = fc_machine.next(), ++ctr)
+    for (auto fc = fc_machine.next_alt(); !fc.empty();
+         fc      = fc_machine.next_alt(), ++ctr)
     {
         std::cout << "----------------" << "\n";
         std::cout << "fc #" << ctr << "\n";
@@ -405,7 +521,7 @@ TEST(REBL_FC_Machine, combination_size_min1_max2_small)
     EXPECT_EQ(ctr, 3);
 }
 
-TEST(REBL_FC_Machine, combination_size_min2_max3)
+TEST(REBL_FC_Machine_oldnext, combination_size_min2_max3)
 {
     std::map<std::string, std::vector<int>> component_instance_map;
     REBL::MCSSettings mcs_settings = {false, 2, 3, 0.0, 0.0};
@@ -450,8 +566,8 @@ TEST(REBL_FC_Machine, combination_size_min2_max3)
         {"3", "4"},      {"3", "4", "5"}, {"3", "5"},      {"4", "5"}};
 
     unsigned int ctr = 0;
-    for (auto fc = fc_machine.next(); !fc.empty();
-         fc      = fc_machine.next(), ++ctr)
+    for (auto fc = fc_machine.next_alt(); !fc.empty();
+         fc      = fc_machine.next_alt(), ++ctr)
     {
         std::cout << "----------------" << "\n";
         std::cout << "fc #" << ctr << "\n";
@@ -462,7 +578,7 @@ TEST(REBL_FC_Machine, combination_size_min2_max3)
     EXPECT_EQ(ctr, 20);
 }
 
-TEST(REBL_FC_Machine, probability_min0dec1_max1)
+TEST(REBL_FC_Machine_oldnext, probability_min0dec1_max1)
 {
     std::map<std::string, std::vector<int>> component_instance_map;
     REBL::MCSSettings mcs_settings = {true, 0, 0, 0.1, 1.0};
@@ -517,8 +633,8 @@ TEST(REBL_FC_Machine, probability_min0dec1_max1)
         {"5"}};
 
     unsigned int ctr = 0;
-    for (auto fc = fc_machine.next(); !fc.empty();
-         fc      = fc_machine.next(), ++ctr)
+    for (auto fc = fc_machine.next_alt(); !fc.empty();
+         fc      = fc_machine.next_alt(), ++ctr)
     {
         std::cout << "----------------" << "\n";
         std::cout << "fc #" << ctr << "\n";
@@ -529,7 +645,7 @@ TEST(REBL_FC_Machine, probability_min0dec1_max1)
     EXPECT_EQ(ctr, 15);
 }
 
-TEST(REBL_FC_Machine, probability_min0dec1_max0dec3)
+TEST(REBL_FC_Machine_oldnext, probability_min0dec1_max0dec3)
 {
     std::map<std::string, std::vector<int>> component_instance_map;
     REBL::MCSSettings mcs_settings = {true, 0, 0, 0.1, 0.3};
@@ -579,8 +695,8 @@ TEST(REBL_FC_Machine, probability_min0dec1_max0dec3)
         {"4", "5"}};
 
     unsigned int ctr = 0;
-    for (auto fc = fc_machine.next(); !fc.empty();
-         fc      = fc_machine.next(), ++ctr)
+    for (auto fc = fc_machine.next_alt(); !fc.empty();
+         fc      = fc_machine.next_alt(), ++ctr)
     {
         std::cout << "----------------" << "\n";
         std::cout << "fc #" << ctr << "\n";
@@ -591,7 +707,7 @@ TEST(REBL_FC_Machine, probability_min0dec1_max0dec3)
     EXPECT_EQ(ctr, 10);
 }
 
-TEST(REBL_FC_Machine, probability_reset_combination_size)
+TEST(REBL_FC_Machine_oldnext, probability_reset_combination_size)
 {
     std::map<std::string, std::vector<int>> component_instance_map;
     REBL::MCSSettings mcs_settings = {true, 0, 0, 0.1, 0.3};
@@ -642,8 +758,8 @@ TEST(REBL_FC_Machine, probability_reset_combination_size)
     };
 
     unsigned int ctr = 0;
-    for (auto fc = fc_machine.next(); !fc.empty();
-         fc      = fc_machine.next(), ++ctr)
+    for (auto fc = fc_machine.next_alt(); !fc.empty();
+         fc      = fc_machine.next_alt(), ++ctr)
     {
         std::cout << "----------------" << "\n";
         std::cout << "fc #" << ctr << "\n";
@@ -653,12 +769,12 @@ TEST(REBL_FC_Machine, probability_reset_combination_size)
     }
     EXPECT_NE(ctr, 0);
 
-    auto fc = fc_machine.next();
+    auto fc = fc_machine.next_alt();
     EXPECT_EQ(fc, expected_sequence[0]);
-    fc = fc_machine.next();
+    fc = fc_machine.next_alt();
     EXPECT_EQ(fc, expected_sequence[1]);
     fc_machine.reset();
-    fc = fc_machine.next();
+    fc = fc_machine.next_alt();
     EXPECT_EQ(fc, expected_sequence[0]);
 
     REBL::MCSSettings mcs_settings2 = {false, 1, 3, 0.0, 0.0};
@@ -693,8 +809,8 @@ TEST(REBL_FC_Machine, probability_reset_combination_size)
         {"5"}};
 
     unsigned int ctr2 = 0;
-    for (auto fc = fc_machine.next(); !fc.empty();
-         fc      = fc_machine.next(), ++ctr2)
+    for (auto fc = fc_machine.next_alt(); !fc.empty();
+         fc      = fc_machine.next_alt(), ++ctr2)
     {
         std::cout << "----------------" << "\n";
         std::cout << "fc #" << ctr << "\n";
@@ -703,6 +819,144 @@ TEST(REBL_FC_Machine, probability_reset_combination_size)
         EXPECT_EQ(fc, expected_sequence2[ctr2]);
     }
     EXPECT_NE(ctr2, 0);
+}
+
+TEST(REBL_FC_Machine, combination_size_min1_max3)
+{
+    std::map<std::string, std::vector<int>> component_instance_map;
+    REBL::MCSSettings mcs_settings = {.use_probability      = false,
+                                      .min_combination_size = 1,
+                                      .max_combination_size = 3,
+                                      .min_probability      = 0.0,
+                                      .max_probability      = 0.0};
+    KnoKan::DirectedGraph<int, REBL::ComponentData, EmptyP> rbd;
+
+    rbd.add_node(1, REBL::ComponentData(0.2, 2));
+    component_instance_map["1"] = {1};
+    rbd.add_node(2, REBL::ComponentData(0.2, 2));
+    rbd.add_node(3, REBL::ComponentData(0.2, 2));
+    component_instance_map["2"] = {2, 3};
+    rbd.add_node(4, REBL::ComponentData(0.2, 2));
+    component_instance_map["3"] = {4};
+    rbd.add_node(5, REBL::ComponentData(0.2, 2));
+    component_instance_map["4"] = {5};
+    rbd.add_node(6);
+    rbd.add_node(7, REBL::ComponentData(0.2, 2));
+    component_instance_map["5"] = {7};
+    rbd.add_node(8);
+    component_instance_map["n6_ideal"] = {8};
+
+    // BEGIN #1: this is technically not necessary, but for regression's sake
+    // I'm leaving it in.
+    rbd.add_edge(1, 2);
+    rbd.add_edge(2, 3);
+    rbd.add_edge(3, 4);
+    rbd.add_edge(4, 5);
+    rbd.add_edge(5, 6);
+    rbd.add_edge(6, 7);
+    rbd.add_edge(7, 8);
+    // END #1
+
+    REBL::FailureCombination::Machine fc_machine(component_instance_map,
+                                                 mcs_settings,
+                                                 rbd);
+
+    std::vector<std::vector<std::string>> expected_sequence = {{"1"},
+                                                               {"2"},
+                                                               {"3"},
+                                                               {"4"},
+                                                               {"5"},
+                                                               {"1", "2"},
+                                                               {"1", "4"},
+                                                               {"1", "5"},
+                                                               {"2", "4"},
+                                                               {"2", "5"},
+                                                               {"4", "5"},
+                                                               {"1", "4", "5"},
+                                                               {"2", "4", "5"}};
+
+    unsigned int ctr = 0;
+    bool did_break   = false;
+    for (auto fc = fc_machine.next(did_break); !fc.empty();
+         fc      = fc_machine.next(did_break), ++ctr)
+    {
+        did_break =
+            (fc.front() == "3") || (fc.front() == "1" && fc.back() == "2");
+        std::cout << "----------------" << "\n";
+        std::cout << "fc #" << ctr << "\n";
+        print_vector_of_strings(fc);
+        std::cout << "\n";
+        EXPECT_EQ(fc, expected_sequence[ctr]);
+    }
+    EXPECT_EQ(ctr, 13);
+}
+
+TEST(REBL_FC_Machine, combination_probability)
+{
+    std::map<std::string, std::vector<int>> component_instance_map;
+    REBL::MCSSettings mcs_settings = {.use_probability      = true,
+                                      .min_combination_size = 1,
+                                      .max_combination_size = 3,
+                                      .min_probability      = 0.1,
+                                      .max_probability      = 1.0};
+    KnoKan::DirectedGraph<int, REBL::ComponentData, EmptyP> rbd;
+
+    rbd.add_node(1, REBL::ComponentData(0.2, 2));
+    component_instance_map["1"] = {1};
+    rbd.add_node(2, REBL::ComponentData(0.2, 2));
+    rbd.add_node(3, REBL::ComponentData(0.2, 2));
+    component_instance_map["2"] = {2, 3};
+    rbd.add_node(4, REBL::ComponentData(0.2, 2));
+    component_instance_map["3"] = {4};
+    rbd.add_node(5, REBL::ComponentData(0.2, 2));
+    component_instance_map["4"] = {5};
+    rbd.add_node(6);
+    rbd.add_node(7, REBL::ComponentData(0.2, 2));
+    component_instance_map["5"] = {7};
+    rbd.add_node(8);
+    component_instance_map["n6_ideal"] = {8};
+
+    // BEGIN #1: this is technically not necessary, but for regression's sake
+    // I'm leaving it in.
+    rbd.add_edge(1, 2);
+    rbd.add_edge(2, 3);
+    rbd.add_edge(3, 4);
+    rbd.add_edge(4, 5);
+    rbd.add_edge(5, 6);
+    rbd.add_edge(6, 7);
+    rbd.add_edge(7, 8);
+    // END #1
+
+    REBL::FailureCombination::Machine fc_machine(component_instance_map,
+                                                 mcs_settings,
+                                                 rbd);
+
+    std::vector<std::vector<std::string>> expected_sequence = {{"1"},
+                                                               {"2"},
+                                                               {"3"},
+                                                               {"4"},
+                                                               {"5"},
+                                                               {"1", "2"},
+                                                               {"1", "4"},
+                                                               {"1", "5"},
+                                                               {"2", "4"},
+                                                               {"2", "5"},
+                                                               {"4", "5"}};
+
+    unsigned int ctr = 0;
+    bool did_break   = false;
+    for (auto fc = fc_machine.next(did_break); !fc.empty();
+         fc      = fc_machine.next(did_break), ++ctr)
+    {
+        did_break =
+            (fc.front() == "3") || (fc.front() == "1" && fc.back() == "2");
+        std::cout << "----------------" << "\n";
+        std::cout << "fc #" << ctr << "\n";
+        print_vector_of_strings(fc);
+        std::cout << "\n";
+        EXPECT_EQ(fc, expected_sequence[ctr]);
+    }
+    EXPECT_EQ(ctr, 11);
 }
 
 TEST(REBL_MCS, simplerbd_combinations)
