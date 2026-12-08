@@ -17,7 +17,6 @@
 #include "../include/SCV.hpp"
 #include "SQLiteDB.hpp"
 #include <algorithm>
-#include <corecrt_terminate.h>
 #include <filesystem>
 #include <gtest/gtest.h>
 
